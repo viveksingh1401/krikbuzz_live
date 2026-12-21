@@ -422,7 +422,7 @@ export function inningsView(inn, maxOvers = 20) {
     bowling,
     fallOfWickets: inn.fow,
     partnerships: [...inn.partnerships, ...(inn.partnership ? [{ ...inn.partnership, wicket: null, current: true }] : [])],
-    overs: inn.overs.filter(Boolean).map((o) => ({ over: o.over, bowler: o.bowler, runs: o.runs, wickets: o.wickets, labels: o.labels })),
+    overList: inn.overs.filter(Boolean).map((o) => ({ over: o.over, bowler: o.bowler, runs: o.runs, wickets: o.wickets, labels: o.labels })),
     striker: inn.striker,
     nonStriker: inn.nonStriker,
     currentBowler: inn.currentBowler,

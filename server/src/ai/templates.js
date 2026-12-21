@@ -9,7 +9,7 @@ const choose = (arr, seq) => arr[Math.abs(seq ?? 0) % arr.length];
 export function templateCommentary(b) {
   const bw = b.bowler;
   const bt = b.batter;
-  const lead = `${b.display ?? ''} ${surname(bw)} to ${surname(bt)},`.trim();
+  const lead = `${surname(bw)} to ${surname(bt)},`;
   const shot = b.shot ? `${b.shot}${b.region ? ` ${b.region}` : ''}` : null;
   const del = b.deliveryType;
   const seq = b.seq;
