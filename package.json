@@ -17,7 +17,7 @@
     "dev:web": "npm run dev -w web",
     "build": "npm run build -w web",
     "start": "npm run start -w server",
-    "test": "node --test --test-concurrency=1 \"shared/test/*.test.js\" \"server/test/*.test.js\"",
+    "test": "node --test --test-concurrency=1 \"shared/test/*.test.js\" \"server/test/**/*.test.js\"",
     "test:unit": "node --test \"shared/test/*.test.js\" \"server/test/unit/*.test.js\"",
     "loadtest": "node scripts/ws-loadtest.js",
     "contract": "node scripts/contract-check.js"

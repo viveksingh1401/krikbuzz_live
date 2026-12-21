@@ -55,7 +55,7 @@ export function allowedNumbers(facts, extra = []) {
 /** Numbers mentioned in text: digits (incl. "12.4", "13th", "50-run") and number words. */
 export function numbersIn(text) {
   const found = [];
-  for (const m of String(text).matchAll(/(?<![A-Za-z])\d+(?:\.\d+)?/g)) found.push(normalizeNumber(m[0]));
+  for (const m of String(text).matchAll(/(?<![A-Za-z0-9.])\d+(?:\.\d+)?/g)) found.push(normalizeNumber(m[0]));
   for (const m of String(text).toLowerCase().matchAll(/\b([a-z]+)\b/g)) {
     if (NUMBER_WORDS[m[1]] != null) found.push(String(NUMBER_WORDS[m[1]]));
   }

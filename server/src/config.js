@@ -43,6 +43,11 @@ export function loadConfig(env = process.env) {
       demoMatchId: 'demo',
     },
 
+    auth: {
+      signupsPerIp: int(env.SIGNUPS_PER_IP_PER_10MIN, 300),
+      failedLoginsPerWindow: int(env.FAILED_LOGINS_PER_5MIN, 10),
+    },
+
     chat: {
       rateLimit: int(env.CHAT_RATE_LIMIT, 5),
       rateWindowMs: int(env.CHAT_RATE_WINDOW_MS, 10_000),

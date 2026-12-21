@@ -78,15 +78,19 @@ export function apiRouter(ctx) {
   // ---- auth ----
   r.post('/auth/signup', ah(async (req, res) => {
     const body = parse(signupSchema, req.body);
-    const rl = await limiter.hit(`signup:${ipKey(req)}`, 20, 10 * 60_000);
+    const rl = await limiter.hit(`signup:${ipKey(req)}`, config.auth.signupsPerIp, 10 * 60_000);
     if (!rl.allowed) throw tooManyRequests('Too many sign-ups from this network, try again later', rl.retryAfterMs);
     res.status(201).json(await auth.signup(body));
   }));
   r.post('/auth/login', ah(async (req, res) => {
     const body = parse(loginSchema, req.body);
-    const rl = await limiter.hit(`login:${ipKey(req)}:${body.email}`, 10, 5 * 60_000);
-    if (!rl.allowed) throw tooManyRequests('Too many login attempts, try again in a few minutes', rl.retryAfterMs);
-    res.json(await auth.login(body));
+    // Brute-force guard: only failed attempts count (a successful login hands its slot back).
+    const key = `login:${ipKey(req)}:${body.email}`;
+    const rl = await limiter.hit(key, config.auth.failedLoginsPerWindow, 5 * 60_000);
+    if (!rl.allowed) throw tooManyRequests('Too many failed login attempts, try again in a few minutes', rl.retryAfterMs);
+    const result = await auth.login(body);
+    await limiter.undo(key, rl.member);
+    res.json(result);
   }));
   r.get('/auth/me', requireUser, (req, res) => res.json({ user: req.user }));
 
