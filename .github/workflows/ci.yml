@@ -1,0 +1,40 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  two-instances:
+    # G1 end to end: two app instances behind nginx with Postgres + Redis,
+    # then the contract check and a 50-client WebSocket load test through the LB.
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: docker compose up -d --build
+        env:
+          SIM_INTERVAL_MS: "1500"
+      - name: Wait for health
+        run: for i in $(seq 1 60); do curl -sf localhost:8080/api/health && break; sleep 2; done
+      - run: node scripts/contract-check.js http://localhost:8080
+      - run: node scripts/ws-loadtest.js --url http://localhost:8080 --clients 50 --seconds 20
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail 200
+      - run: docker compose down -v
+        if: always()

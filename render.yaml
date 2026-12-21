@@ -1,0 +1,39 @@
+# Render Blueprint: two app instances + Postgres + Key Value (Redis).
+# New > Blueprint > pick this repo. Then set GROQ_API_KEY (or another LLM key)
+# and ADMIN_PASSWORD in the dashboard.
+services:
+  - type: web
+    name: krikbuzz-live
+    runtime: docker
+    plan: starter            # always on; the free plan sleeps and pauses the live match
+    numInstances: 2
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: krikbuzz-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: krikbuzz-redis
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+
+  - type: keyvalue
+    name: krikbuzz-redis
+    plan: free
+    maxmemoryPolicy: noeviction
+    ipAllowList: []
+
+databases:
+  - name: krikbuzz-db
+    plan: basic-256mb
+    databaseName: krikbuzz
