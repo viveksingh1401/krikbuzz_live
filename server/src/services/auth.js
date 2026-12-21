@@ -45,15 +45,22 @@ export class AuthService {
   /** Seed (or promote) the configured admin account. Roles are never accepted from clients. */
   async ensureAdmin() {
     const { email, password, name } = this.config.admin;
-    const existing = await this.db.query('SELECT id, role FROM users WHERE email = $1', [email]);
+    const existing = await this.db.query('SELECT id, role, password_hash FROM users WHERE email = $1', [email]);
     if (existing.rows.length === 0) {
       await this.db.query(
         `INSERT INTO users (email, name, password_hash, role) VALUES ($1, $2, $3, 'admin') ON CONFLICT (email) DO NOTHING`,
         [email, name, await hashPassword(password)],
       );
       this.log.info({ email }, 'seeded admin account');
-    } else if (existing.rows[0].role !== 'admin') {
-      await this.db.query(`UPDATE users SET role = 'admin' WHERE email = $1`, [email]);
+    } else {
+      // Keep the account in step with the configured credentials, so changing
+      // ADMIN_PASSWORD and restarting is all it takes to rotate it.
+      const row = existing.rows[0];
+      if (row.role !== 'admin') await this.db.query(`UPDATE users SET role = 'admin' WHERE email = $1`, [email]);
+      if (!(await verifyPassword(password, row.password_hash))) {
+        await this.db.query('UPDATE users SET password_hash = $2 WHERE email = $1', [email, await hashPassword(password)]);
+        this.log.info({ email }, 'admin password updated from configuration');
+      }
     }
   }
 

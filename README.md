@@ -127,6 +127,8 @@ scripts/            contract-check, ws-loadtest, gen-icons
 docs/               ARCHITECTURE.md, WALKTHROUGH.md
 ```
 
+**New here? Read [`SETUP_GUIDE.md`](SETUP_GUIDE.md)** for a step-by-step guide from zip file to live link.
+
 ## Docs
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): components, data model, the ball write path, realtime, the AI pipeline, and the trade-offs.

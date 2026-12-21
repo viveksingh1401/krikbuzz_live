@@ -1,7 +1,15 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadConfig } from './config.js';
 import { createLogger } from './logger.js';
 import { createContext } from './context.js';
 import { createServer } from './app.js';
+
+// Local convenience: read a .env file from the project root if there is one.
+// Real environment variables win, so hosting platforms are unaffected.
+const envFile = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.env');
+if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
 
 const config = loadConfig();
 const log = createLogger({ instanceId: config.instanceId });
