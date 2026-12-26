@@ -20,7 +20,7 @@ jobs:
     # G1 end to end: two app instances behind nginx with Postgres + Redis,
     # then the contract check and a 50-client WebSocket load test through the LB.
     runs-on: ubuntu-latest
-        needs: test
+    needs: test
     env:
       JWT_SECRET: ci-only-secret
       ADMIN_PASSWORD: ci-only-password
