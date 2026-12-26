@@ -57,7 +57,7 @@ export class SummaryService {
           tier: 'smart',
           task: 'summary',
           json: true,
-          maxTokens: 300,
+          maxTokens: 800,
           temperature: 0.5,
           timeoutMs: 9000,
           messages: [

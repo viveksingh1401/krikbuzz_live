@@ -12,6 +12,10 @@ const envFile = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.
 if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
 
 const config = loadConfig();
+if (config.nodeEnv === 'production' && !process.env.ADMIN_PASSWORD) {
+  console.error('ADMIN_PASSWORD must be set in production');
+  process.exit(1);
+}
 const log = createLogger({ instanceId: config.instanceId });
 
 const ctx = await createContext(config, { log });

@@ -1,3 +1,5 @@
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import express from 'express';
 import { z } from 'zod';
 import { BUCKETS } from '@krikbuzz/shared/cricket';
@@ -88,8 +90,12 @@ export function apiRouter(ctx) {
     const key = `login:${ipKey(req)}:${body.email}`;
     const rl = await limiter.hit(key, config.auth.failedLoginsPerWindow, 5 * 60_000);
     if (!rl.allowed) throw tooManyRequests('Too many failed login attempts, try again in a few minutes', rl.retryAfterMs);
+    const acctKey = `login-acct:${body.email}`;
+    const acct = await limiter.hit(acctKey, 50, 5 * 60_000);
+       if (!acct.allowed) throw tooManyRequests('Too many failed login attempts, try again in a few minutes', acct.retryAfterMs);
     const result = await auth.login(body);
     await limiter.undo(key, rl.member);
+    await limiter.undo(acctKey, acct.member);
     res.json(result);
   }));
   r.get('/auth/me', requireUser, (req, res) => res.json({ user: req.user }));
@@ -109,13 +115,31 @@ export function apiRouter(ctx) {
     const m = await matches.details(req.params.id);
     res.json({ match: { ...m, watching: hub.watching(m.id) } });
   }));
-  r.get('/matches/:id/balls', loadMatch, ah(async (req, res) => {
-    const since = seqParam(req.query.since) ?? 0;
-    const limit = req.query.limit != null ? Math.min(5000, Math.max(1, Number(seqParam(req.query.limit, 'limit')))) : null;
-    const balls = await matches.ballsSince(req.params.id, since, null, limit);
-    res.set('Cache-Control', 'no-store');
-    res.json({ balls, lastSeq: balls.length ? balls[balls.length - 1].seq : await matches.lastSeq(req.params.id) });
-  }));
+ r.get('/matches/:id/balls', loadMatch, ah(async (req, res) => {
+  const id = req.params.id;
+  const since = seqParam(req.query.since) ?? 0;
+  let left = req.query.limit != null ? Math.min(5000, Math.max(1, seqParam(req.query.limit, 'limit') ?? 5000)) : Infinity;
+  const PAGE = 500;
+  let page = await matches.ballsSince(id, since, null, Math.min(PAGE, left));
+  const emptySeq = page.length ? null : await matches.lastSeq(id);
+
+  async function* body() {
+    let last = emptySeq;
+    let sep = '';
+    yield '{"balls":[';
+    while (page.length) {
+      yield sep + page.map((b) => JSON.stringify(b)).join(',');
+      sep = ',';
+      last = page.at(-1).seq;
+      left -= page.length;
+      page = left > 0 ? await matches.ballsSince(id, last, null, Math.min(PAGE, left)) : [];
+    }
+    yield `],"lastSeq":${last}}`;
+  }
+
+  res.set('Cache-Control', 'no-store').type('json');
+  await pipeline(Readable.from(body()), res).catch(() => res.destroy());
+}));
   r.get('/matches/:id/summaries', loadMatch, ah(async (req, res) => {
     const cycle = req.query.cycle != null ? seqParam(req.query.cycle, 'cycle') : null;
     res.json({ summaries: await summaries.list(req.params.id, cycle) });

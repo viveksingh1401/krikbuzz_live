@@ -28,6 +28,8 @@ jobs:
           node-version: 22
       - run: docker compose up -d --build
         env:
+          JWT_SECRET: ci-only-secret
+          ADMIN_PASSWORD: ci-only-password
           SIM_INTERVAL_MS: "1500"
       - name: Wait for health
         run: for i in $(seq 1 60); do curl -sf localhost:8080/api/health && break; sleep 2; done

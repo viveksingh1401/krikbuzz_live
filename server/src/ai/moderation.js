@@ -95,7 +95,7 @@ export class ModerationService {
         tier: 'fast',
         task: 'moderation',
         json: true,
-        maxTokens: 60,
+        maxTokens: 300,
         temperature: 0,
         timeoutMs: 2500,
         messages: [

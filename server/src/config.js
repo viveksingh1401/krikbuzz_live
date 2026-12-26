@@ -16,7 +16,7 @@ export function loadConfig(env = process.env) {
     nodeEnv,
     port: int(env.PORT, 8080),
     instanceId: env.INSTANCE_ID || `${os.hostname()}-${process.pid}`,
-    trustProxy: bool(env.TRUST_PROXY, true),
+    trustProxy: int(env.TRUST_PROXY, 1),
     corsOrigin: env.CORS_ORIGIN || '*',
     staticDir: env.STATIC_DIR || path.resolve(here, '../../web/dist'),
 

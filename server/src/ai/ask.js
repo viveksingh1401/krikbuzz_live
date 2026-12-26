@@ -306,7 +306,7 @@ Return JSON only: {"answerable": true|false, "answer": "..."}`;
     for (let attempt = 0; attempt < 2; attempt++) {
       let res;
       try {
-        res = await this.llm.complete({ tier: 'smart', task: 'ask', messages, json: true, maxTokens: 220, temperature: 0.1, timeoutMs: 8000 });
+        res = await this.llm.complete({ tier: 'smart', task: 'ask', messages, json: true, maxTokens: 600, temperature: 0.1, timeoutMs: 8000 });
       } catch {
         return refuse("I couldn't reach the AI right now, and that question isn't one I can answer from the stats directly. Try asking about the score, top scorer, best bowler or a player.", 'llm_unavailable');
       }

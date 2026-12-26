@@ -102,7 +102,7 @@ export class CommentaryService {
       const res = await this.llm.complete({
         tier: 'fast',
         task: 'commentary',
-        maxTokens: 80,
+        maxTokens: 300,
         temperature: 0.8,
         timeoutMs: 3500,
         messages: [

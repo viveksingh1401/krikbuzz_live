@@ -105,20 +105,25 @@ export class Hub {
     const lastSeq = room.lastSeq ?? (await this.store.lastSeq(matchId)) ?? 0;
     this.#send(client, JSON.stringify({ type: 'hello', matchId, lastSeq, since: since ?? null, instance: this.instanceId, serverTime: Date.now(), watching: this.watching(matchId) }));
 
-    let missed = [];
+    let replayed = 0;
     if (since == null) {
-      client.lastSent = lastSeq; // live only: start from the current ball
+    client.lastSent = lastSeq;
     } else {
-      this.metrics.replays++;
-      missed = await this.#ballsSince(room, since);
-    }
-    for (const ball of missed) {
+    this.metrics.replays++;
+     for (;;) {
+        const page = await this.#ballsSince(room, client.lastSent);
+    if (!page.length) break;
+    for (const ball of page) {
+      await this.#waitForRoom(ws);
       if (ws.readyState !== ws.OPEN) return;
       if (ball.seq <= client.lastSent) continue;
-      this.#send(client, typeof ball === 'string' ? ball : JSON.stringify(ball));
+      this.#send(client, JSON.stringify(ball));
       client.lastSent = ball.seq;
+      replayed++;
       this.metrics.replayedBalls++;
     }
+  }
+}
     // Drain what arrived live while we were replaying.
     while (client.queue.length) {
       const m = client.queue.shift();
@@ -129,7 +134,7 @@ export class Hub {
       this.#send(client, m.raw);
     }
     client.replaying = false;
-    if (since != null) this.#send(client, JSON.stringify({ type: 'replay_done', lastSeq: client.lastSent, replayed: missed.length }));
+    if (since != null) this.#send(client, JSON.stringify({ type: 'replay_done', lastSeq: client.lastSent, replayed: replayed }));
   }
 
   /** Balls after `since`, from the ring if it covers the range, else from Postgres. */
@@ -139,8 +144,15 @@ export class Hub {
       return ring.filter((e) => e.seq > since).map((e) => e.ball);
     }
     this.metrics.dbReplays++;
-    return this.store.ballsSince(room.matchId, since);
+     return this.store.ballsSince(room.matchId, since, null, 500);
   }
+  async #waitForRoom(ws) {
+  const deadline = Date.now() + 30_000;
+  while (ws.readyState === ws.OPEN && ws.bufferedAmount > 256_000) {
+    if (Date.now() > deadline) return ws.terminate();
+    await new Promise((r) => setTimeout(r, 20));
+  }
+}
 
   #onClientMessage(client, data) {
     let msg;

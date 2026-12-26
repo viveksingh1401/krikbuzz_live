@@ -8,8 +8,8 @@
 const PRESETS = {
   groq: {
     baseUrl: 'https://api.groq.com/openai/v1',
-    fast: ['llama-3.1-8b-instant', 'openai/gpt-oss-20b', 'llama-3.3-70b-versatile'],
-    smart: ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'llama-3.1-8b-instant'],
+   fast: ['openai/gpt-oss-20b'],
+   smart: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'],
   },
   gemini: {
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
@@ -159,6 +159,9 @@ export class LlmClient {
         t.failed++;
         lastErr = err;
         const status = err.status ?? 0;
+        if ((status === 404 || /decommissioned|model_not_found/i.test(err.message)) && p[tier].length > 1) {
+        p[tier].shift();
+          return this.complete({ tier, task, messages, json, maxTokens, temperature, timeoutMs });}
         if (status === 429 || status >= 500 || err.name === 'AbortError' || status === 0) {
           p.cooldownUntil = Date.now() + (err.retryAfter ? err.retryAfter * 1000 : status === 429 ? 30_000 : 10_000);
         } else if (status === 400 && json) {
